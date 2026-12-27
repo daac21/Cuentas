@@ -6,111 +6,132 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mis cuentas">
 <link rel="apple-touch-icon" href="icon.png">
-<meta name="claude:search" content="App sencilla para llevar compras a meses. Anotas la tienda, el pago mensual, las mensualidades y la fecha de pago, y ves cuánto falta. Un control de deudas o pagos a plazos.">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#e4ebf2;--card:#f4f7fa;--ink:#1e2b3a;--soft:#52647a;--line:#c5d2df;--acc:#47668a;--on:#fff;--late:#a63a3a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#141b24;--card:#1d2733;--ink:#e6edf5;--soft:#9fb0c4;--line:#314052;--acc:#9dbbe0;--on:#11243a;--late:#f2a0a0}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#141b24;--card:#1d2733;--ink:#e6edf5;--soft:#9fb0c4;--line:#314052;--acc:#9dbbe0;--on:#11243a;--late:#f2a0a0}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Figtree,system-ui,sans-serif}
-main{max-width:520px;margin:auto;padding:20px 16px 40px}
-h1{margin:0;font-size:1.1rem}
-#total{font-size:2.6rem;font-weight:800;font-variant-numeric:tabular-nums}
-.s{color:var(--soft);font-size:.9rem}
-.c{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
-.r{display:flex;justify-content:space-between;gap:10px}
-.late{color:var(--late);font-weight:600}
-progress{width:100%;height:8px;accent-color:var(--acc);margin:8px 0}
-label{display:block;font-size:.85rem;color:var(--soft);margin-top:10px}
-input{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
-button{font:inherit;font-weight:600;border:1px solid var(--line);background:none;color:var(--ink);border-radius:8px;padding:9px 12px;cursor:pointer}
-.p{background:var(--acc);color:var(--on);border-color:var(--acc)}
+:root{--bg:#e8eef4;--card:#fff;--ink:#1e2b3a;--soft:#586a80;--hero:#c3d6ea;--acc:#41658c;--on:#fff}
+body[data-t="2"]{--bg:#fcedf3;--ink:#45263a;--soft:#865b73;--hero:#f8c9dc;--acc:#a8456f}
+body[data-t="3"]{--bg:#efecf8;--ink:#2e2848;--soft:#675f86;--hero:#d5cdf0;--acc:#6553a0}
+body[data-t="v"]{--bg:#e6f3ef;--ink:#17352e;--soft:#4d6e65;--hero:#bde3d7;--acc:#27705e}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Figtree,system-ui,sans-serif;padding:env(safe-area-inset-top) 0 calc(90px + env(safe-area-inset-bottom))}
+main{max-width:520px;margin:auto;padding:16px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+h1{margin:0;font-size:1.5rem}
+button{font:inherit;font-weight:600;border:0;background:var(--card);color:var(--ink);border-radius:12px;padding:10px 14px}
+button.on,button.p{background:var(--acc);color:var(--on)}
+.tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin:12px 0}
+.hero{background:var(--hero);border-radius:22px;padding:18px}
+.big{font-size:2.5rem;font-weight:800}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.two div{background:var(--card);border-radius:14px;padding:10px;font-weight:800}
+small{display:block;color:var(--soft);font-weight:400;font-size:.85rem}
+.c{background:var(--card);border-radius:18px;padding:14px;margin-top:12px}
+.late{color:#a3293a;font-weight:600}
+progress{width:100%;height:10px;accent-color:var(--acc);margin:8px 0}
+.c button{background:var(--bg)}.c button.p{background:var(--acc)}
 .b{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-</style></head><body><main>
-<h1>Mis cuentas</h1>
-<div id="app">
-<div class="b" id="tabs"><button data-t="1">Dani</button><button data-t="2">Juli</button></div>
-<div id="total">$0.00</div><div class="s" id="res">Cargando…</div>
-<div class="b"><button class="p" id="add" disabled>Agregar compra</button><button id="act">Actualizar</button></div>
-<form class="c" id="f" hidden>
-<label>¿Dónde compraste y qué?<input name="tienda" required maxlength="80"></label>
-<label>¿Cuánto pagas al mes?<input name="pago" type="number" inputmode="decimal" step="0.01" min="0.01" required></label>
-<label>Número de mensualidades<input name="meses" type="number" inputmode="numeric" min="1" max="120" required></label>
-<label>¿Cuántas ya pagaste?<input name="pagadas" type="number" inputmode="numeric" min="0" value="0" required></label>
-<label>Fecha del primer pago<input name="inicio" type="date" required></label>
-<div class="b"><button class="p">Guardar</button><button type="button" id="no">Cancelar</button></div>
-</form>
-<div class="s late" id="err" role="alert"></div>
+label{display:block;margin-top:10px;color:var(--soft);font-size:.9rem}
+input{display:block;width:100%;font:inherit;padding:10px;border:1px solid var(--hero);border-radius:10px;background:#fff;color:#222}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);display:flex;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+nav button{flex:1}
+</style></head><body data-t="1"><main>
+<div class="row"><h1 id="titulo">Mis cuentas</h1><button id="act">Actualizar</button></div>
+<div class="tabs" id="quien"><button data-t="1">Dani</button><button data-t="2">Juli</button><button data-t="3">Juntos</button></div>
+<div class="hero"><small id="h">Falta por pagar</small><div class="big" id="total">$0.00</div>
+<div class="two"><div><small id="l1">Ya pagado</small><span id="v1"></span></div><div><small id="l2">Al mes</small><span id="v2"></span></div></div></div>
+<div class="tabs" id="filtro"><button data-f="0">Pendientes</button><button data-f="1">Pagados</button></div>
+<button class="p" id="add" style="width:100%;margin-top:6px" disabled></button>
+<form class="c" id="f" hidden></form>
+<div class="late" id="err" role="alert"></div>
 <div id="list"></div>
-</div>
-<div class="s" style="padding:0 16px;text-align:center">Versión 2</div>
+<p style="text-align:center"><small>Versión 3</small></p>
 </main>
+<nav><button data-m="c">Cuentas</button><button data-m="v">Viajes</button></nav>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-// Configuración de tu proyecto de Firebase
-const firebaseConfig={
- apiKey:"AIzaSyB0ORwPslGsS10n1PLfHjJmn2PGBSuNmis",
- authDomain:"cuentas-4f638.firebaseapp.com",
- projectId:"cuentas-4f638",
- appId:"1:948257585787:web:9d1ae4406e4cc6984480de"
-};
-const $=id=>document.getElementById(id),f=$('f'),money=n=>n.toLocaleString('es-MX',{style:'currency',currency:'MXN'});
-let items={},col=null,editing=null,sure=null,tab='1';
+firebase.initializeApp({apiKey:"AIzaSyB0ORwPslGsS10n1PLfHjJmn2PGBSuNmis",authDomain:"cuentas-4f638.firebaseapp.com",projectId:"cuentas-4f638",appId:"1:948257585787:web:9d1ae4406e4cc6984480de"});
+const col=firebase.firestore().collection('libretas/zygkutk7r22kwne7z3i9ufg8jjhw/cuentas');
+const $=i=>document.getElementById(i),f=$('f'),money=n=>n.toLocaleString('es-MX',{style:'currency',currency:'MXN'});
+let items={},menu='c',tab='1',hecho=0,edit=null,sure=null;
+function el(t,x,c){const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e}
+function btn(t,fn,c){const b=el('button',t,c);b.type='button';b.onclick=fn;return b}
 function due(x){const [y,m,d]=x.inicio.split('-').map(Number),k=m-1+x.pagadas;return new Date(y,k,Math.min(d,new Date(y,k+1,0).getDate()))}
-function el(t,txt,c){const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(c)e.className=c;return e}
-function btn(t,fn,c){const b=el('button',t,c);b.onclick=fn;return b}
+const fecha=d=>d.toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'});
+const dueno=x=>x.juntos||x.quien==='3'?'3':x.quien==='2'?'2':'1';
+const listo=x=>x.tipo==='viaje'?x.abonado>=x.costo:x.pagadas>=x.meses;
 function render(){
- const hoy=new Date();hoy.setHours(0,0,0,0);
- const all=Object.entries(items).filter(([,x])=>(x.quien==='2'?'2':'1')===tab).sort((a,b)=>((a[1].pagadas>=a[1].meses)-(b[1].pagadas>=b[1].meses))||due(a[1])-due(b[1]));
- let debe=0,mes=0;$('list').replaceChildren();
- for(const [id,x] of all){
-  const faltan=x.meses-x.pagadas,resta=faltan*x.pago;debe+=resta;if(faltan)mes+=x.pago;
-  const c=el('div',null,'c'),r=el('div',null,'r');r.append(el('strong',x.tienda),el('strong',money(x.pago)+' al mes'));
-  const p=el('progress');p.max=x.meses;p.value=x.pagadas;
-  c.append(r,p,el('div',`Pagadas ${x.pagadas} de ${x.meses}. Te faltan ${money(resta)}`,'s'));
-  if(faltan){const d=due(x),n=Math.round((d-hoy)/864e5);
-   const cuando=n<0?`atrasado ${-n} día(s)`:n===0?'es hoy':`en ${n} día(s)`;
-   c.append(el('div',`Paga el ${d.toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'})}, ${cuando}`,n<=3?'late':''))}
-  else c.append(el('div','Liquidada','s'));
-  const b=el('div',null,'b');
-  if(faltan)b.append(btn('Ya pagué este mes',()=>save(id,{...x,pagadas:x.pagadas+1}),'p'));
-  if(x.pagadas)b.append(btn('Deshacer pago',()=>save(id,{...x,pagadas:x.pagadas-1})));
+ const v=menu==='v',hoy=new Date();hoy.setHours(0,0,0,0);
+ document.body.dataset.t=v?'v':tab;
+ $('titulo').textContent=v?'Viajes':'Mis cuentas';$('quien').hidden=v;
+ for(const b of document.querySelectorAll('[data-t]:is(button)'))b.className=b.dataset.t===tab?'on':'';
+ for(const b of document.querySelectorAll('[data-m]'))b.className=b.dataset.m===menu?'on':'';
+ for(const b of $('filtro').children)b.className=+b.dataset.f===hecho?'on':'';
+ const mine=Object.entries(items).filter(([,x])=>v?x.tipo==='viaje':x.tipo!=='viaje'&&dueno(x)===tab);
+ let falta=0,pagado=0,mes=0;
+ for(const [,x] of mine){
+  if(v){pagado+=x.abonado;falta+=Math.max(0,x.costo-x.abonado)}
+  else{pagado+=x.pagadas*x.pago;falta+=(x.meses-x.pagadas)*x.pago;if(!listo(x))mes+=x.pago}
+ }
+ $('h').textContent=v?'Falta juntar':'Falta por pagar';$('total').textContent=money(falta);
+ $('l1').textContent=v?'Ya abonado':'Ya pagado';$('v1').textContent=money(pagado);
+ $('l2').textContent=v?'Viajes pendientes':'Al mes';$('v2').textContent=v?mine.filter(([,x])=>!listo(x)).length:money(mes);
+ $('add').textContent=v?'Agregar viaje':'Agregar compra';
+ const key=x=>x.tipo==='viaje'?new Date(x.fecha):listo(x)?0:due(x);
+ const show=mine.filter(([,x])=>+listo(x)===hecho).sort((a,b)=>key(a[1])-key(b[1]));
+ $('list').replaceChildren();
+ if(!show.length)$('list').append(el('div','Nada por aquí todavía.','c'));
+ for(const [id,x] of show){
+  const c=el('div',null,'c'),r=el('div',null,'row'),p=el('progress'),b=el('div',null,'b');
+  r.append(el('strong',v?x.destino:x.tienda),el('strong',v?money(x.costo):money(x.pago)+' al mes'));
+  p.max=v?x.costo:x.meses;p.value=v?x.abonado:x.pagadas;c.append(r,p);
+  if(v){
+   c.append(el('div',`Abonado ${money(x.abonado)}. Falta ${money(Math.max(0,x.costo-x.abonado))}`),el('small','Fecha del viaje: '+fecha(new Date(x.fecha+'T00:00'))));
+   if(!listo(x)){const i=el('input');i.type='number';i.inputMode='decimal';i.placeholder='Cantidad a abonar';c.append(i);
+    b.append(btn('Abonar',()=>{if(+i.value>0)save(id,{...x,abonado:x.abonado+ +i.value})},'p'))}
+  }else{
+   c.append(el('div',`${x.pagadas} de ${x.meses} pagos. Faltan ${money((x.meses-x.pagadas)*x.pago)}`));
+   if(!listo(x)){const d=due(x),n=Math.round((d-hoy)/864e5);
+    c.append(el('div',`Paga el ${fecha(d)} (${n<0?'atrasado':n===0?'es hoy':'faltan '+n+' días'})`,n<=3?'late':''));
+    b.append(btn('Ya pagué',()=>save(id,{...x,pagadas:x.pagadas+1}),'p'))}
+   if(x.pagadas)b.append(btn('Deshacer',()=>save(id,{...x,pagadas:x.pagadas-1})));
+  }
   b.append(btn('Editar',()=>open(id)),btn(sure===id?'Confirmar borrar':'Borrar',()=>{if(sure===id){sure=null;save(id,null)}else{sure=id;render()}}));
   c.append(b);$('list').append(c);
  }
- $('total').textContent=money(debe);
- $('res').textContent=all.length?`Es lo que te falta. Pagos mensuales activos: ${money(mes)}`:'Nada por aquí todavía.';
- for(const b of $('tabs').children)b.className=b.dataset.t===tab?'p':'';
 }
-async function save(id,v){
- $('err').textContent='';
- try{const d=col.doc(id);await(v?d.set(v):d.delete());await load();return true}
- catch(e){$('err').textContent='No se pudo guardar. Revisa tu internet.';return false}
+function open(id){
+ edit=id;const v=menu==='v';f.replaceChildren();
+ const campos=v?[['destino','¿A dónde van?','text'],['costo','Costo total','number'],['abonado','Ya abonado','number',0],['fecha','Fecha del viaje','date']]
+ :[['tienda','¿Dónde compraste y qué?','text'],['pago','Pago al mes','number'],['meses','Número de mensualidades','number'],['pagadas','Mensualidades ya pagadas','number',0],['inicio','Fecha del primer pago','date']];
+ for(const [n,t,k,def] of campos){const l=el('label',t),i=el('input');i.name=n;i.type=k;i.required=true;
+  if(k==='number'){i.min=n==='meses'||n==='costo'||n==='pago'?1:0;i.step=n==='meses'||n==='pagadas'?1:0.01}
+  i.value=id?items[id][n]:def??'';l.append(i);f.append(l)}
+ const b=el('div',null,'b');b.append(el('button','Guardar','p'),btn('Cancelar',()=>f.hidden=true));f.append(b);
+ f.hidden=false;f.scrollIntoView();
 }
+f.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(f));
+ for(const k of ['costo','abonado','pago','meses','pagadas'])if(k in d)d[k]=+d[k];
+ if(menu==='v')d.tipo='viaje';else{d.pagadas=Math.min(d.pagadas,d.meses);d.quien=edit?dueno(items[edit]):tab}
+ if(await save(edit||'c'+Date.now(),d))f.hidden=true};
 async function load(){
  $('err').textContent='';
  try{const s=await col.get({source:'server'});items={};s.docs.forEach(d=>items[d.id]=d.data());$('add').disabled=false;render();return true}
- catch(e){$('err').textContent='No se pudo actualizar. Revisa tu internet o las reglas de Firebase.';return false}
+ catch(e){$('err').textContent='No se pudo actualizar. Revisa tu internet.';return false}
 }
-function open(id){editing=id;f.reset();if(id)for(const k in items[id])if(f.elements[k])f.elements[k].value=items[id][k];f.hidden=false;f.scrollIntoView()}
-$('add').onclick=()=>open(null);$('no').onclick=()=>f.hidden=true;
-f.onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(f));
- v.quien=editing?items[editing].quien:tab;v.pago=+v.pago;v.meses=+v.meses;v.pagadas=Math.min(+v.pagadas,v.meses);
- if(await save(editing||'c'+Date.now(),v))f.hidden=true};
-firebase.initializeApp(firebaseConfig);
-for(const b of $('tabs').children)b.onclick=()=>{tab=b.dataset.t;f.hidden=true;render()};
-$('act').onclick=load;
-const clave='zygkutk7r22kwne7z3i9ufg8jjhw';
-async function entrar(){
- col=firebase.firestore().collection('libretas/'+clave+'/cuentas');
- if(!await load())return;
- // Sube una sola vez lo que ya estaba guardado en este teléfono
+async function save(id,d){
+ try{await(d?col.doc(id).set(d):col.doc(id).delete());return await load()}
+ catch(e){$('err').textContent='No se pudo guardar. Revisa tu internet.';return false}
+}
+for(const b of $('quien').children)b.onclick=()=>{tab=b.dataset.t;f.hidden=true;render()};
+for(const b of document.querySelectorAll('[data-m]'))b.onclick=()=>{menu=b.dataset.m;hecho=0;f.hidden=true;render()};
+for(const b of $('filtro').children)b.onclick=()=>{hecho=+b.dataset.f;render()};
+$('add').onclick=()=>open(null);$('act').onclick=load;
+render();
+load().then(async ok=>{
+ if(!ok)return;
  const old=JSON.parse(localStorage.getItem('cuentas')||'{}');
  for(const [id,x] of Object.entries(old))if(!await save(id,{...x,quien:localStorage.getItem('yo')||'1'}))return;
  localStorage.removeItem('cuentas');
-}
-entrar();
+});
 </script></body></html>
