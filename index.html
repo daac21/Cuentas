@@ -46,7 +46,7 @@ nav button{flex:1}
 <form class="c" id="f" hidden></form>
 <div class="late" id="err" role="alert"></div>
 <div id="list"></div>
-<p style="text-align:center"><small>Versión 5. Mapas: © OpenStreetMap, rutas OSRM</small></p>
+<p style="text-align:center"><small>Versión 6. Mapas: © OpenStreetMap, rutas OSRM</small></p>
 </main>
 <nav><button data-m="c">Cuentas</button><button data-m="v">Viajes</button><button data-m="p">Plan viajes</button></nav>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -179,7 +179,7 @@ async function save(id,d){
  catch(e){$('err').textContent='No se pudo guardar. Revisa tu internet.';return false}
 }
 for(const b of $('quien').children)b.onclick=()=>{tab=b.dataset.t;f.hidden=true;render()};
-for(const b of document.querySelectorAll('[data-m]'))b.onclick=()=>{menu=b.dataset.m;hecho=0;f.hidden=true;render()};
+for(const b of document.querySelectorAll('[data-m]'))b.onclick=()=>{if(b.dataset.m==='p')return void(location.href='plan.html');menu=b.dataset.m;hecho=0;f.hidden=true;render()};
 for(const b of $('filtro').children)b.onclick=()=>{hecho=+b.dataset.f;render()};
 $('sel').onchange=()=>{viaje=$('sel').value;f.hidden=true;render()};
 $('add').onclick=()=>open(null);$('act').onclick=load;

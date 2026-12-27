@@ -1,0 +1,95 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Plan viajes</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#e8eff3;color:#17303a;font:16px/1.4 system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{max-width:560px;margin:auto;padding:14px}h1{margin:6px 0}
+a{color:#1d6a80;font-weight:600}
+button,input,select{font:inherit;border-radius:12px;border:1px solid #bcd0d9;padding:10px;background:#fff;color:inherit}
+input,select{width:100%;margin-top:8px}button.on,.p{background:#1d6a80;color:#fff}
+.b{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.c{background:#fff;border-radius:18px;padding:14px;margin-top:12px;overflow-wrap:anywhere}
+small{display:block;color:#557079}img{max-width:100%;border-radius:12px}
+#map{height:280px;border-radius:18px;margin-top:12px}
+</style></head><body><main>
+<a href="index.html">‹ Mis cuentas y ahorro</a><h1>Plan viajes</h1>
+<div class="b" id="tabs"></div><div id="map" hidden></div><div id="msg" role="status"></div><div id="v"></div>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+firebase.initializeApp({apiKey:"AIzaSyB0ORwPslGsS10n1PLfHjJmn2PGBSuNmis",authDomain:"cuentas-4f638.firebaseapp.com",projectId:"cuentas-4f638",appId:"1:948257585787:web:9d1ae4406e4cc6984480de"});
+const col=firebase.firestore().collection('libretas/zygkutk7r22kwne7z3i9ufg8jjhw/cuentas');
+const $=i=>document.getElementById(i),E=encodeURIComponent,money=n=>n.toLocaleString('es-MX',{style:'currency',currency:'MXN'});
+let db={},tab='Explorar',found=[],here=null,trip='',map=null,layer;
+function el(t,x,c){const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e}
+const btn=(t,f,c)=>{const b=el('button',t,c);b.onclick=async()=>{$('msg').textContent='';try{await f()}catch(e){$('msg').textContent=e.code===1?'Activa el permiso de ubicación.':'No se pudo. Revisa tu internet e intenta otra vez.'}};return b};
+const link=(t,u)=>{const a=el('a',t);a.href=u;a.target='_blank';a.rel='noopener';return a};
+const row=(...n)=>{const d=el('div',null,'b');d.append(...n);return d};
+const list=t=>Object.entries(db).filter(([,x])=>x.tipo===t);
+const get=async u=>{const r=await fetch(u);if(!r.ok)throw r;return r.json()};
+function field(ph,type){const i=el('input');i.placeholder=ph;i.type=type||'text';i.setAttribute('aria-label',ph);return i}
+function choose(a){const s=el('select');for(const t of a)s.append(el('option',t));return s}
+async function load(){const s=await col.get({source:'server'});db={};s.docs.forEach(d=>db[d.id]=d.data());render()}
+async function save(x,id){await col.doc(id||'p'+Date.now()).set(x);await load()}
+async function gps(){if(here)return here;const p=await new Promise((o,n)=>navigator.geolocation.getCurrentPosition(o,n,{timeout:15000}));return here={nombre:'Mi ubicación',lat:p.coords.latitude,lon:p.coords.longitude}}
+async function showMap(points){
+ if(!window.L){const c=el('link');c.rel='stylesheet';c.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.append(c);
+  await new Promise((o,n)=>{const s=el('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';s.onload=o;s.onerror=n;document.head.append(s)})}
+ $('map').hidden=false;
+ if(!map){map=L.map('map');L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);layer=L.layerGroup().addTo(map)}
+ layer.clearLayers();map.invalidateSize();
+ for(const p of points)L.circleMarker([p.lat,p.lon]).bindPopup(el('b',p.nombre)).addTo(layer);
+ if(points.length)map.fitBounds(points.map(p=>[p.lat,p.lon]),{maxZoom:14,padding:[20,20]});
+}
+async function leg(a,b,mode){const j=await get(`https://routing.openstreetmap.de/routed-${mode}/route/v1/driving/${a.lon},${a.lat};${b.lon},${b.lat}?overview=false`),r=j.routes[0];return `${(r.distance/1000).toFixed(1)} km, ${Math.round(r.duration/60)} min`}
+const gmaps=(a,b,m)=>`https://www.google.com/maps/dir/?api=1${a?`&origin=${a.lat},${a.lon}`:''}&destination=${b.lat},${b.lon}&travelmode=${m}`;
+function card(p,id){
+ const c=el('div',null,'c'),out=el('div'),n=p.nombre;c.append(el('strong',n),el('small',p.detalle||''));
+ if(p.horario)c.append(el('small','Horario (OpenStreetMap, confirma): '+p.horario));
+ if(p.costo)c.append(el('small','Entrada (OpenStreetMap, confirma): '+p.costo));
+ c.append(row(btn('Km y tiempo',async()=>{const a=await gps();out.replaceChildren(el('div','En auto: '+await leg(a,p,'car')),el('div','Caminando: '+await leg(a,p,'foot')),el('small','Estimado sin tráfico'),link('Transporte público',gmaps(a,p,'transit')))},'p'),
+ btn('Info y clima',async()=>{
+  const w=(await get(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=5`)).daily;
+  out.replaceChildren(...w.time.map((d,i)=>el('div',`${d.slice(5)}: ${w.temperature_2m_min[i]}° a ${w.temperature_2m_max[i]}°, lluvia ${w.precipitation_probability_max[i]}%`)),el('small','Pronóstico: Open-Meteo'));
+  const k=(await get(`https://es.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=1&gsrsearch=${E(n)}&prop=pageimages|extracts&pithumbsize=400&exintro=1&explaintext=1&exsentences=2`)).query;
+  if(k){const g=Object.values(k.pages)[0];out.append(el('strong','Wikipedia: '+g.title),el('div',g.extract));if(g.thumbnail){const im=el('img');im.src=g.thumbnail.source;im.alt=g.title;out.append(im)}}}),
+ btn('Ver en mapa',()=>showMap([p]))));
+ c.append(row(link('Google Maps',gmaps(null,p,'driving')),link('Waze',`https://waze.com/ul?ll=${p.lat},${p.lon}&navigate=yes`),link('Apple Maps',`https://maps.apple.com/?daddr=${p.lat},${p.lon}`)),
+  row(link('Hoteles y precios',`https://www.booking.com/searchresults.html?ss=${E(n)}&order=price`),link('Vuelos',`https://www.google.com/travel/flights?q=${E('vuelos a '+n)}`),link('Autobuses',`https://www.google.com/search?q=${E('autobuses a '+n+' horarios precios')}`),link('Restaurantes y horarios',`https://www.google.com/search?q=${E('restaurantes y horarios '+n)}`)));
+ const base={nombre:n,lat:p.lat,lon:p.lon,detalle:p.detalle||'',horario:p.horario||'',costo:p.costo||''};
+ if(p.tipo==='pvl')c.append(row(btn('Quitar',async()=>{await col.doc(id).delete();await load()})));
+ else{const d=field('Día del viaje','number'),h=field('Hora','time');d.value=1;d.min=1;
+  c.append(row(d,h,btn('Al itinerario',async()=>{if(!trip){$('msg').textContent='Primero crea un viaje en Itinerario.';return}await save({...base,tipo:'pvl',viaje:trip,dia:+d.value,hora:h.value});$('msg').textContent='Agregado al itinerario.'}),
+  p.tipo==='pvf'?btn('Quitar favorito',async()=>{await col.doc(id).delete();await load()}):btn('★ Favorito',async()=>{await save({...base,tipo:'pvf'});$('msg').textContent='Guardado en Favoritos.'})))}
+ c.append(out);return c;
+}
+const place=(n,lat,lon,t={})=>({nombre:n,lat:+lat,lon:+lon,horario:t.opening_hours||'',costo:t.charge||(t.fee==='no'?'Sin costo':'')});
+async function near(filter){const a=await gps(),j=await get('https://overpass-api.de/api/interpreter?data='+E(`[out:json][timeout:20];nwr${filter}[name](around:15000,${a.lat},${a.lon});out center 20;`));
+ found=j.elements.map(e=>place(e.tags.name,e.lat??e.center.lat,e.lon??e.center.lon,e.tags));render();await showMap([a,...found]);if(!found.length)$('msg').textContent='No encontré resultados a 15 km.'}
+function tripBar(v){
+ const t=list('pv');if(!t.some(([k])=>k===trip))trip=t[0]?.[0]||'';
+ const s=el('select');for(const [k,x] of t){const o=el('option',x.nombre+' ('+x.inicio+')');o.value=k;s.append(o)}s.value=trip;s.onchange=()=>{trip=s.value;render()};
+ const n=field('Nombre del nuevo viaje'),d=field('Fecha de salida','date'),m=field('Presupuesto','number'),c=el('div',null,'c');
+ c.append(n,el('small','Salida'),d,m,row(btn('Crear viaje',async()=>{if(!n.value||!d.value){$('msg').textContent='Falta nombre o fecha.';return}trip='p'+Date.now();await save({tipo:'pv',nombre:n.value,inicio:d.value,presupuesto:+m.value},trip)},'p')));
+ if(trip)v.append(s);v.append(c);
+}
+function render(){
+ $('tabs').replaceChildren(...['Explorar','Itinerario','Gastos','Favoritos'].map(t=>btn(t,()=>{tab=t;$('map').hidden=true;render()},t===tab?'on':'')));
+ const v=$('v');v.replaceChildren();
+ if(tab==='Explorar'){const q=field('Ciudad, pueblo mágico, playa, museo…');
+  v.append(q,row(btn('Buscar',async()=>{const j=await get('https://nominatim.openstreetmap.org/search?format=json&limit=8&extratags=1&accept-language=es&q='+E(q.value));found=j.map(r=>({...place(r.display_name.split(',')[0],r.lat,r.lon,r.extratags||{}),detalle:r.display_name}));render();if(!found.length)$('msg').textContent='Sin resultados.'},'p'),
+  btn('Sitios cerca',()=>near('[tourism~"attraction|museum|viewpoint|theme_park"]')),btn('Playas',()=>near('[natural=beach]')),btn('Comida',()=>near('[amenity=restaurant]')),btn('Hoteles',()=>near('[tourism~"hotel|hostel|guest_house|motel"]')),link('Pueblos mágicos','https://www.google.com/search?q=pueblos+m%C3%A1gicos+cerca+de+m%C3%AD')),...found.map(p=>card(p)));
+ }else if(tab==='Favoritos'){const f=list('pvf');v.append(...f.map(([k,x])=>card(x,k)));if(!f.length)v.append(el('div','Guarda lugares desde Explorar.','c'))}
+ else{tripBar(v);if(!trip)return;
+  if(tab==='Itinerario'){const a=list('pvl').filter(([,x])=>x.viaje===trip).sort((x,y)=>x[1].dia-y[1].dia||x[1].hora.localeCompare(y[1].hora)),out=el('div',null,'c');
+   out.append(row(btn('Mapa del viaje',()=>showMap(a.map(([,x])=>x))),btn('Calcular tiempos entre lugares',async()=>{const r=[];for(let i=1;i<a.length;i++){const p=a[i-1][1],n=a[i][1];if(p.dia!==n.dia)continue;r.push(el('div',`Día ${n.dia}, ${p.nombre} → ${n.nombre}: ${await leg(p,n,'car')} en auto`));await new Promise(o=>setTimeout(o,1100))}out.append(...r,el('small',r.length?'Estimados sin tráfico':'Agrega dos lugares en un mismo día.'))},'p')));v.append(out);
+   let day=0;for(const [k,x] of a){if(x.dia!==day){day=x.dia;v.append(el('h3','Día '+day))}const c=card(x,k);c.prepend(el('small',x.hora||'Sin hora'));v.append(c)}
+  }else{const g=list('pvg').filter(([,x])=>x.viaje===trip),sum=g.reduce((t,[,x])=>t+x.monto,0),p=db[trip].presupuesto,c=el('div',null,'c'),n=field('Concepto'),m=field('Monto','number'),k=choose(['Hospedaje','Transporte','Alimentos','Actividades','Otros']);
+   c.append(el('h3',`Gastado ${money(sum)} de ${money(p)}`),el('div',p-sum<0?'Te pasaste por '+money(sum-p):'Disponible '+money(p-sum)),n,m,k,row(btn('Agregar gasto',async()=>{if(+m.value>0)await save({tipo:'pvg',viaje:trip,concepto:n.value,cat:k.value,monto:+m.value})},'p')));v.append(c);
+   for(const [id,x] of g)v.append(row(el('span',`${x.cat}: ${x.concepto} ${money(x.monto)}`),btn('Borrar',async()=>{await col.doc(id).delete();await load()})))}
+ }
+}
+render();load().catch(()=>$('msg').textContent='No pude cargar lo guardado. Revisa tu internet.');
+</script></body></html>
