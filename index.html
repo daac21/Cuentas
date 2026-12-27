@@ -30,10 +30,8 @@ button{font:inherit;font-weight:600;border:1px solid var(--line);background:none
 .b{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 </style></head><body><main>
 <h1>Mis cuentas</h1>
-<form class="c" id="login" hidden>
-<label>Correo<input name="correo" type="email" autocomplete="username" required></label>
-<label>Contraseña<input name="clave" type="password" autocomplete="current-password" required></label>
-<div class="b"><button class="p">Entrar</button></div></form>
+<div class="c" id="login" hidden>¿Quién usa este teléfono?
+<div class="b"><button class="p" data-yo="1">Persona 1</button><button class="p" data-yo="2">Persona 2</button></div></div>
 <div id="app" hidden>
 <div class="b" id="tabs"><button data-t="mias">Mías</button><button data-t="suyas">Del otro</button><button data-t="juntos">Juntos</button></div>
 <div id="total">$0.00</div><div class="s" id="res">Cargando…</div>
@@ -52,15 +50,14 @@ button{font:inherit;font-weight:600;border:1px solid var(--line);background:none
 </div>
 </main>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-// PEGA AQUÍ la configuración de tu proyecto de Firebase
+// Configuración de tu proyecto de Firebase
 const firebaseConfig={
- apiKey:"PEGA_AQUI",
- authDomain:"PEGA_AQUI",
- projectId:"PEGA_AQUI",
- appId:"PEGA_AQUI"
+ apiKey:"AIzaSyB0ORwPslGsS10n1PLfHjJmn2PGBSuNmis",
+ authDomain:"cuentas-4f638.firebaseapp.com",
+ projectId:"cuentas-4f638",
+ appId:"1:948257585787:web:9d1ae4406e4cc6984480de"
 };
 const $=id=>document.getElementById(id),f=$('f'),money=n=>n.toLocaleString('es-MX',{style:'currency',currency:'MXN'});
 let items={},col=null,editing=null,sure=null,uid=null,tab='mias';
@@ -107,17 +104,20 @@ f.onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(
  v.juntos=f.elements.juntos.checked;v.quien=editing?items[editing].quien:uid;v.pago=+v.pago;v.meses=+v.meses;v.pagadas=Math.min(+v.pagadas,v.meses);
  if(await save(editing||'c'+Date.now(),v))f.hidden=true};
 firebase.initializeApp(firebaseConfig);
-const auth=firebase.auth();col=firebase.firestore().collection('cuentas');
 for(const b of $('tabs').children)b.onclick=()=>{tab=b.dataset.t;f.hidden=true;render()};
 $('act').onclick=load;
-$('login').onsubmit=async e=>{e.preventDefault();$('err').textContent='';const l=e.target.elements;
- try{await auth.signInWithEmailAndPassword(l.correo.value,l.clave.value)}catch(x){$('err').textContent='No se pudo entrar. Revisa correo y contraseña.'}};
-auth.onAuthStateChanged(async u=>{
- $('login').hidden=!!u;$('app').hidden=!u;$('res').textContent=u?'Cargando…':'Entra con tu correo.';
- if(!u)return;uid=u.uid;if(!await load())return;
+const clave='zygkutk7r22kwne7z3i9ufg8jjhw';
+async function entrar(yo){
+ localStorage.setItem('yo',yo);uid=yo;
+ col=firebase.firestore().collection('libretas/'+clave+'/cuentas');
+ $('login').hidden=true;$('app').hidden=false;
+ if(!await load())return;
  // Sube una sola vez lo que ya estaba guardado en este teléfono
  const old=JSON.parse(localStorage.getItem('cuentas')||'{}');
  for(const [id,x] of Object.entries(old))if(!await save(id,{...x,quien:uid,juntos:false}))return;
  localStorage.removeItem('cuentas');
-});
+}
+for(const b of $('login').querySelectorAll('button'))b.onclick=()=>entrar(b.dataset.yo);
+const yo=localStorage.getItem('yo');
+if(yo)entrar(yo);else{$('login').hidden=false;$('res').textContent='Elige una vez.'}
 </script></body></html>
