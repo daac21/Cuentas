@@ -9,9 +9,9 @@
 <meta name="claude:search" content="App sencilla para llevar compras a meses. Anotas la tienda, el pago mensual, las mensualidades y la fecha de pago, y ves cuánto falta. Un control de deudas o pagos a plazos.">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#eef3f1;--card:#fff;--ink:#14231f;--soft:#566963;--line:#d3ded9;--acc:#0b6e56;--on:#fff;--late:#b3261e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1715;--card:#18221f;--ink:#e8f0ed;--soft:#9db0aa;--line:#2c3a36;--acc:#5fd0ac;--on:#06231a;--late:#ff8a80}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1715;--card:#18221f;--ink:#e8f0ed;--soft:#9db0aa;--line:#2c3a36;--acc:#5fd0ac;--on:#06231a;--late:#ff8a80}
+:root{color-scheme:light;--bg:#e4ebf2;--card:#f4f7fa;--ink:#1e2b3a;--soft:#52647a;--line:#c5d2df;--acc:#47668a;--on:#fff;--late:#a63a3a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#141b24;--card:#1d2733;--ink:#e6edf5;--soft:#9fb0c4;--line:#314052;--acc:#9dbbe0;--on:#11243a;--late:#f2a0a0}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#141b24;--card:#1d2733;--ink:#e6edf5;--soft:#9fb0c4;--line:#314052;--acc:#9dbbe0;--on:#11243a;--late:#f2a0a0}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Figtree,system-ui,sans-serif}
@@ -30,14 +30,11 @@ button{font:inherit;font-weight:600;border:1px solid var(--line);background:none
 .b{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 </style></head><body><main>
 <h1>Mis cuentas</h1>
-<div class="c" id="login" hidden>¿Quién usa este teléfono?
-<div class="b"><button class="p" data-yo="1">Persona 1</button><button class="p" data-yo="2">Persona 2</button></div></div>
-<div id="app" hidden>
-<div class="b" id="tabs"><button data-t="mias">Mías</button><button data-t="suyas">Del otro</button><button data-t="juntos">Juntos</button></div>
+<div id="app">
+<div class="b" id="tabs"><button data-t="1">Dani</button><button data-t="2">Juli</button></div>
 <div id="total">$0.00</div><div class="s" id="res">Cargando…</div>
 <div class="b"><button class="p" id="add" disabled>Agregar compra</button><button id="act">Actualizar</button></div>
 <form class="c" id="f" hidden>
-<label><input type="checkbox" name="juntos" style="width:auto"> Es de los dos (Juntos)</label>
 <label>¿Dónde compraste y qué?<input name="tienda" required maxlength="80"></label>
 <label>¿Cuánto pagas al mes?<input name="pago" type="number" inputmode="decimal" step="0.01" min="0.01" required></label>
 <label>Número de mensualidades<input name="meses" type="number" inputmode="numeric" min="1" max="120" required></label>
@@ -48,6 +45,7 @@ button{font:inherit;font-weight:600;border:1px solid var(--line);background:none
 <div class="s late" id="err" role="alert"></div>
 <div id="list"></div>
 </div>
+<div class="s" style="padding:0 16px;text-align:center">Versión 2</div>
 </main>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -60,13 +58,13 @@ const firebaseConfig={
  appId:"1:948257585787:web:9d1ae4406e4cc6984480de"
 };
 const $=id=>document.getElementById(id),f=$('f'),money=n=>n.toLocaleString('es-MX',{style:'currency',currency:'MXN'});
-let items={},col=null,editing=null,sure=null,uid=null,tab='mias';
+let items={},col=null,editing=null,sure=null,tab='1';
 function due(x){const [y,m,d]=x.inicio.split('-').map(Number),k=m-1+x.pagadas;return new Date(y,k,Math.min(d,new Date(y,k+1,0).getDate()))}
 function el(t,txt,c){const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(c)e.className=c;return e}
 function btn(t,fn,c){const b=el('button',t,c);b.onclick=fn;return b}
 function render(){
  const hoy=new Date();hoy.setHours(0,0,0,0);
- const all=Object.entries(items).filter(([,x])=>tab==='juntos'?x.juntos:!x.juntos&&(x.quien===uid)===(tab==='mias')).sort((a,b)=>((a[1].pagadas>=a[1].meses)-(b[1].pagadas>=b[1].meses))||due(a[1])-due(b[1]));
+ const all=Object.entries(items).filter(([,x])=>(x.quien==='2'?'2':'1')===tab).sort((a,b)=>((a[1].pagadas>=a[1].meses)-(b[1].pagadas>=b[1].meses))||due(a[1])-due(b[1]));
  let debe=0,mes=0;$('list').replaceChildren();
  for(const [id,x] of all){
   const faltan=x.meses-x.pagadas,resta=faltan*x.pago;debe+=resta;if(faltan)mes+=x.pago;
@@ -86,7 +84,6 @@ function render(){
  $('total').textContent=money(debe);
  $('res').textContent=all.length?`Es lo que te falta. Pagos mensuales activos: ${money(mes)}`:'Nada por aquí todavía.';
  for(const b of $('tabs').children)b.className=b.dataset.t===tab?'p':'';
- $('add').hidden=tab==='suyas';
 }
 async function save(id,v){
  $('err').textContent='';
@@ -98,26 +95,22 @@ async function load(){
  try{const s=await col.get({source:'server'});items={};s.docs.forEach(d=>items[d.id]=d.data());$('add').disabled=false;render();return true}
  catch(e){$('err').textContent='No se pudo actualizar. Revisa tu internet o las reglas de Firebase.';return false}
 }
-function open(id){editing=id;f.reset();if(id)for(const k in items[id])if(f.elements[k])f.elements[k].value=items[id][k];if(id)f.elements.juntos.checked=!!items[id].juntos;else f.elements.juntos.checked=tab==='juntos';f.hidden=false;f.scrollIntoView()}
+function open(id){editing=id;f.reset();if(id)for(const k in items[id])if(f.elements[k])f.elements[k].value=items[id][k];f.hidden=false;f.scrollIntoView()}
 $('add').onclick=()=>open(null);$('no').onclick=()=>f.hidden=true;
 f.onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(f));
- v.juntos=f.elements.juntos.checked;v.quien=editing?items[editing].quien:uid;v.pago=+v.pago;v.meses=+v.meses;v.pagadas=Math.min(+v.pagadas,v.meses);
+ v.quien=editing?items[editing].quien:tab;v.pago=+v.pago;v.meses=+v.meses;v.pagadas=Math.min(+v.pagadas,v.meses);
  if(await save(editing||'c'+Date.now(),v))f.hidden=true};
 firebase.initializeApp(firebaseConfig);
 for(const b of $('tabs').children)b.onclick=()=>{tab=b.dataset.t;f.hidden=true;render()};
 $('act').onclick=load;
 const clave='zygkutk7r22kwne7z3i9ufg8jjhw';
-async function entrar(yo){
- localStorage.setItem('yo',yo);uid=yo;
+async function entrar(){
  col=firebase.firestore().collection('libretas/'+clave+'/cuentas');
- $('login').hidden=true;$('app').hidden=false;
  if(!await load())return;
  // Sube una sola vez lo que ya estaba guardado en este teléfono
  const old=JSON.parse(localStorage.getItem('cuentas')||'{}');
- for(const [id,x] of Object.entries(old))if(!await save(id,{...x,quien:uid,juntos:false}))return;
+ for(const [id,x] of Object.entries(old))if(!await save(id,{...x,quien:localStorage.getItem('yo')||'1'}))return;
  localStorage.removeItem('cuentas');
 }
-for(const b of $('login').querySelectorAll('button'))b.onclick=()=>entrar(b.dataset.yo);
-const yo=localStorage.getItem('yo');
-if(yo)entrar(yo);else{$('login').hidden=false;$('res').textContent='Elige una vez.'}
+entrar();
 </script></body></html>
