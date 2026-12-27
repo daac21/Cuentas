@@ -38,7 +38,6 @@ nav button{flex:1}
 </style></head><body data-t="1"><main>
 <div class="row"><h1 id="titulo">Mis cuentas</h1><button id="act">Actualizar</button></div>
 <div class="tabs" id="quien"><button data-t="1">Dani</button><button data-t="2">Juli</button><button data-t="3">Juntos</button></div>
-<div class="tabs" id="sub" hidden><button data-s="a">Ahorro</button><button data-s="p">Plan viajes</button></div>
 <label id="selbox" hidden>Viaje<select id="sel"></select></label>
 <div class="hero"><small id="h">Falta por pagar</small><div class="big" id="total">$0.00</div>
 <div class="two"><div><small id="l1">Ya pagado</small><span id="v1"></span></div><div><small id="l2">Al mes</small><span id="v2"></span></div></div></div>
@@ -47,16 +46,16 @@ nav button{flex:1}
 <form class="c" id="f" hidden></form>
 <div class="late" id="err" role="alert"></div>
 <div id="list"></div>
-<p style="text-align:center"><small>Versión 4</small></p>
+<p style="text-align:center"><small>Versión 5. Mapas: © OpenStreetMap, rutas OSRM</small></p>
 </main>
-<nav><button data-m="c">Cuentas</button><button data-m="v">Viajes</button></nav>
+<nav><button data-m="c">Cuentas</button><button data-m="v">Viajes</button><button data-m="p">Plan viajes</button></nav>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 firebase.initializeApp({apiKey:"AIzaSyB0ORwPslGsS10n1PLfHjJmn2PGBSuNmis",authDomain:"cuentas-4f638.firebaseapp.com",projectId:"cuentas-4f638",appId:"1:948257585787:web:9d1ae4406e4cc6984480de"});
 const col=firebase.firestore().collection('libretas/zygkutk7r22kwne7z3i9ufg8jjhw/cuentas');
 const $=i=>document.getElementById(i),f=$('f'),money=n=>n.toLocaleString('es-MX',{style:'currency',currency:'MXN'});
-let items={},menu='c',tab='1',hecho=0,edit=null,sure=null,sub='a',viaje='';
+let items={},menu='c',tab='1',hecho=0,edit=null,sure=null,viaje='';
 function el(t,x,c){const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e}
 function btn(t,fn,c){const b=el('button',t,c);b.type='button';b.onclick=fn;return b}
 function due(x){const [y,m,d]=x.inicio.split('-').map(Number),k=m-1+x.pagadas;return new Date(y,k,Math.min(d,new Date(y,k+1,0).getDate()))}
@@ -74,7 +73,7 @@ function plan(){
  if(!trips.some(([k])=>k===viaje))viaje=trips[0]?.[0]||'';
  $('sel').replaceChildren(...trips.map(([k,x])=>{const o=el('option',x.destino);o.value=k;return o}));
  $('sel').value=viaje;$('add').hidden=!viaje;$('add').textContent='Agregar al plan';$('list').replaceChildren();
- if(!viaje)return $('list').append(el('div','Primero crea un viaje en Ahorro.','c'));
+ if(!viaje)return $('list').append(el('div','Primero crea un viaje en el menú Viajes.','c'));
  const all=Object.entries(items).filter(([,x])=>x.tipo==='plan'&&x.viaje===viaje).sort((a,b)=>((a[1].dia||'9')+a[1].hora).localeCompare((b[1].dia||'9')+b[1].hora));
  const hotel=all.find(([,x])=>x.clase==='Hospedaje')?.[1],h=hotel?(hotel.lugar||hotel.nombre):'';
  let dia=null;
@@ -83,25 +82,42 @@ function plan(){
   const c=el('div',null,'c'),b=el('div',null,'b');
   c.append(el('small',x.clase+(x.hora?' a las '+x.hora:'')),el('strong',x.nombre));
   if(x.lugar)c.append(el('div',x.lugar));
-  if(x.distancia)c.append(el('div','Distancia: '+x.distancia));
+  if(x.ruta&&x.desde===h)c.append(el('strong',x.ruta),el('small','Encontrado: '+x.hallado));
+  if(x.horario)c.append(el('small','Horario (OpenStreetMap, confírmalo): '+x.horario));
   if(x.nota)c.append(el('small',x.nota));
   const l=el('div',null,'b');
   if(/^https?:\/\//i.test(x.link))l.append(liga('Abrir link',x.link));
   l.append(liga('Ver en mapa',mapa('',x.lugar||x.nombre)));
+  l.append(liga('Buscar horarios','https://www.google.com/search?q='+encodeURIComponent('horarios '+x.nombre+' '+(x.lugar||''))));
+  if(h&&x.clase!=='Hospedaje')b.append(btn('Calcular km',()=>calcular(id),'p'));
   if(h&&x.clase!=='Hospedaje')l.append(liga('Ruta desde el hospedaje',mapa(h,x.lugar||x.nombre)));
   b.append(btn('Editar',()=>open(id)),borrar(id));c.append(l,b);$('list').append(c);
  }
  if(!all.length)$('list').append(el('div','Empieza por el hospedaje y luego los lugares que quieren visitar.','c'));
 }
+async function buscar(q){
+ await new Promise(r=>setTimeout(r,1100));
+ const r=await(await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&extratags=1&accept-language=es&q='+encodeURIComponent(q))).json();
+ if(!r[0])throw q;return r[0]}
+let ocupado=false;
+async function calcular(id){
+ const x=items[id],hotel=Object.values(items).find(y=>y.tipo==='plan'&&y.viaje===x.viaje&&y.clase==='Hospedaje');
+ if(ocupado||!hotel||x.clase==='Hospedaje')return;
+ ocupado=true;$('err').textContent='Calculando…';
+ try{const h=hotel.lugar||hotel.nombre,a=await buscar(h),b=await buscar(x.lugar||x.nombre);
+  const j=await(await fetch(`https://router.project-osrm.org/route/v1/driving/${a.lon},${a.lat};${b.lon},${b.lat}?overview=false`)).json();
+  const t=j.routes[0],m=Math.round(t.duration/60);
+  await save(id,{...x,ruta:`${(t.distance/1000).toFixed(1)} km, unos ${m<60?m+' min':Math.floor(m/60)+' h '+m%60+' min'} en auto`,desde:h,hallado:b.display_name,horario:b.extratags?.opening_hours||''});
+ }catch(e){$('err').textContent='No pude calcular. Escribe la dirección con ciudad, o usa «Ruta desde el hospedaje».'}
+ ocupado=false}
 function render(){
- const v=menu==='v',hoy=new Date();hoy.setHours(0,0,0,0);
+ const v=menu!=='c',hoy=new Date();hoy.setHours(0,0,0,0);
  document.body.dataset.t=v?'v':tab;
- $('titulo').textContent=v?'Viajes':'Mis cuentas';$('quien').hidden=v;
+ $('titulo').textContent=menu==='p'?'Plan viajes':v?'Viajes':'Mis cuentas';$('quien').hidden=v;
  for(const b of document.querySelectorAll('[data-t]:is(button)'))b.className=b.dataset.t===tab?'on':'';
  for(const b of document.querySelectorAll('[data-m]'))b.className=b.dataset.m===menu?'on':'';
  for(const b of $('filtro').children)b.className=+b.dataset.f===hecho?'on':'';
- for(const b of $('sub').children)b.className=b.dataset.s===sub?'on':'';
- const p=v&&sub==='p';$('sub').hidden=!v;$('selbox').hidden=!p;$('filtro').hidden=p;document.querySelector('.hero').hidden=p;$('add').hidden=false;
+ const p=menu==='p';$('selbox').hidden=!p;$('filtro').hidden=p;document.querySelector('.hero').hidden=p;$('add').hidden=false;
  if(p)return plan();
  const mine=Object.entries(items).filter(([,x])=>v?x.tipo==='viaje':!x.tipo&&dueno(x)===tab);
  let falta=0,pagado=0,mes=0;
@@ -138,7 +154,7 @@ function render(){
 }
 function open(id){
  edit=id;const v=menu==='v';f.replaceChildren();
- const campos=v&&sub==='p'?[['clase','Tipo','select','Lugar'],['nombre','Nombre','text'],['dia','Día','date'],['hora','Hora','time'],['lugar','Dirección o nombre en el mapa','text'],['link','Link (pégalo aquí)','url'],['distancia','Distancia o tiempo','text'],['nota','Notas, reservación, precio','text']]
+ const campos=menu==='p'?[['clase','Tipo','select','Lugar'],['nombre','Nombre','text'],['dia','Día','date'],['hora','Hora','time'],['lugar','Dirección o nombre en el mapa','text'],['link','Link (pégalo aquí)','url'],['nota','Notas, reservación, precio','text']]
  :v?[['destino','¿A dónde van?','text'],['costo','Costo total','number'],['abonado','Ya abonado','number',0],['fecha','Fecha del viaje','date']]
  :[['tienda','¿Dónde compraste y qué?','text'],['pago','Pago al mes','number'],['meses','Número de mensualidades','number'],['pagadas','Mensualidades ya pagadas','number',0],['inicio','Fecha del primer pago','date']];
  for(const [n,t,k,def] of campos){const l=el('label',t),i=el(k==='select'?'select':'input');i.name=n;
@@ -151,8 +167,8 @@ function open(id){
 }
 f.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(f));
  for(const k of ['costo','abonado','pago','meses','pagadas'])if(k in d)d[k]=+d[k];
- if(menu==='v'&&sub==='p'){d.tipo='plan';d.viaje=viaje}else if(menu==='v')d.tipo='viaje';else{d.pagadas=Math.min(d.pagadas,d.meses);d.quien=edit?dueno(items[edit]):tab}
- if(await save(edit||'c'+Date.now(),d))f.hidden=true};
+ if(menu==='p'){d.tipo='plan';d.viaje=viaje}else if(menu==='v')d.tipo='viaje';else{d.pagadas=Math.min(d.pagadas,d.meses);d.quien=edit?dueno(items[edit]):tab}
+ const id=edit||'c'+Date.now();if(await save(id,d)){f.hidden=true;if(d.tipo==='plan')calcular(id)}};
 async function load(){
  $('err').textContent='';
  try{const s=await col.get({source:'server'});items={};s.docs.forEach(d=>items[d.id]=d.data());$('add').disabled=false;render();return true}
@@ -165,7 +181,6 @@ async function save(id,d){
 for(const b of $('quien').children)b.onclick=()=>{tab=b.dataset.t;f.hidden=true;render()};
 for(const b of document.querySelectorAll('[data-m]'))b.onclick=()=>{menu=b.dataset.m;hecho=0;f.hidden=true;render()};
 for(const b of $('filtro').children)b.onclick=()=>{hecho=+b.dataset.f;render()};
-for(const b of $('sub').children)b.onclick=()=>{sub=b.dataset.s;f.hidden=true;render()};
 $('sel').onchange=()=>{viaje=$('sel').value;f.hidden=true;render()};
 $('add').onclick=()=>open(null);$('act').onclick=load;
 render();
